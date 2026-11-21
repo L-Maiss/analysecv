@@ -4,15 +4,44 @@ namespace App\Http\Controllers;
 
 use App\Services\CVAnalyserService;
 use App\Services\ResumeParser;
+use App\Services\CVAnalysisCache;
 use Illuminate\Http\Request;
 
 class CVAnalyserController extends Controller
 {
-    public function analyze(Request $request, ResumeParser $parser, CVAnalyserService $analyser) 
-    {
+    public function analyze(
+        Request $request,
+        ResumeParser $parser,
+        CVAnalyserService $analyser,
+        CVAnalysisCache $cache
+    ) {
         $request->validate([
             'resume' => 'required|mimes:pdf,doc,docx|max:5120',
         ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Determine analysis type
+        |--------------------------------------------------------------------------
+        */
+
+        $isPremium = false;
+
+        if ($request->user()) {
+
+            if (
+                $request->user()->hasActivePremiumSubscription() ||
+                $request->user()->hasAvailablePremiumCredits()
+            ) {
+                $isPremium = true;
+            }
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Extract resume text
+        |--------------------------------------------------------------------------
+        */
 
         try {
 
@@ -39,38 +68,50 @@ class CVAnalyserController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Determine analysis level
+        | Check Redis cache
         |--------------------------------------------------------------------------
         */
 
-        $user = $request->user();
+        $cachedResult = $cache->get(
+            $resumeText,
+            $isPremium
+        );
 
-        $hasPremiumSubscription = $user?->hasActivePremiumSubscription() ?? false;
+        if ($cachedResult !== null) {
 
-        $hasPremiumCredits = ($user?->availablePremiumCredits() ?? 0) > 0;
+            return redirect()
+                ->route('CVAnalyzer.response')
+                ->with('result', $cachedResult);
+        }
 
-        $isPremium = $hasPremiumSubscription || $hasPremiumCredits;
+        /*
+        |--------------------------------------------------------------------------
+        | Generate analysis with Gemini
+        |--------------------------------------------------------------------------
+        */
 
         try {
+
             $result = $analyser->analyze(
                 $resumeText,
                 $isPremium
             );
 
-            if (
-                $user &&
-                !$hasPremiumSubscription &&
-                $hasPremiumCredits
-            ) {
-                $user->consumePremiumCredit();
-            }
+            /*
+            |--------------------------------------------------------------------------
+            | Store result in Redis
+            |--------------------------------------------------------------------------
+            */
+
+            $cache->put(
+                $resumeText,
+                $isPremium,
+                $result
+            );
 
             return redirect()
                 ->route('CVAnalyzer.response')
-                ->with([
-                    'result' => $result,
-                    'isPremium' => $isPremium,
-                ]);
+                ->with('result', $result);
 
         } catch (\Throwable $e) {
 
