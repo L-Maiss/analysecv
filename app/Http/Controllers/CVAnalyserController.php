@@ -19,23 +19,21 @@ class CVAnalyserController extends Controller
             'resume' => 'required|mimes:pdf,doc,docx|max:5120',
         ]);
 
+        $user = $request->user();
+
         /*
         |--------------------------------------------------------------------------
-        | Determine analysis type
+        | Determine analysis level
         |--------------------------------------------------------------------------
         */
 
-        $isPremium = false;
+        $hasPremiumSubscription =
+            $user?->hasActivePremiumSubscription() ?? false;
 
-        if ($request->user()) {
+        $hasPremiumCredits =
+            ($user?->availablePremiumCredits() ?? 0) > 0;
 
-            if (
-                $request->user()->hasActivePremiumSubscription() ||
-                $request->user()->hasAvailablePremiumCredits()
-            ) {
-                $isPremium = true;
-            }
-        }
+        $isPremium = $hasPremiumSubscription || $hasPremiumCredits;
 
         /*
         |--------------------------------------------------------------------------
@@ -79,9 +77,17 @@ class CVAnalyserController extends Controller
 
         if ($cachedResult !== null) {
 
+            // Consume credit only if user doesn't have an active subscription
+            if ($user && !$hasPremiumSubscription && $hasPremiumCredits) {
+                $user->consumePremiumCredit();
+            }
+
             return redirect()
                 ->route('CVAnalyzer.response')
-                ->with('result', $cachedResult);
+                ->with([
+                    'result' => $cachedResult,
+                    'isPremium' => $isPremium,
+                ]);
         }
 
         /*
@@ -109,9 +115,22 @@ class CVAnalyserController extends Controller
                 $result
             );
 
+            /*
+            |--------------------------------------------------------------------------
+            | Consume premium credit
+            |--------------------------------------------------------------------------
+            */
+
+            if ($user && !$hasPremiumSubscription && $hasPremiumCredits) {
+                $user->consumePremiumCredit();
+            }
+
             return redirect()
                 ->route('CVAnalyzer.response')
-                ->with('result', $result);
+                ->with([
+                    'result' => $result,
+                    'isPremium' => $isPremium,
+                ]);
 
         } catch (\Throwable $e) {
 
