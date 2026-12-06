@@ -50,7 +50,7 @@
                     </h2>
 
                     <p class="text-gray-600 leading-8">
-                        Welcome to <strong>AnalyseCV</strong> ("we", "our", or "us").
+                        Welcome to <strong>AnalyseCV</strong>.
                         We provide AI-powered CV and resume analysis services through
                         our website, analysecv.com.
                     </p>

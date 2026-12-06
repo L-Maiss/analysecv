@@ -50,7 +50,7 @@
                     </h2>
 
                     <p class="text-gray-600 leading-8">
-                        Welcome to <strong>AnalyseCV</strong> ("we", "our", or "us").
+                        Welcome to <strong>AnalyseCV</strong>.
                         We respect your privacy and are committed to protecting your
                         personal information.
                     </p>
@@ -217,7 +217,7 @@
                         <li>Google Gemini (AI processing)</li>
                         <li>Google Analytics (website analytics)</li>
                         <li>Cloudflare (security and CDN)</li>
-                        <li>Stripe (payment processing, when available)</li>
+                        <li>Paddle (payment processing, when available)</li>
                     </ul>
                 </div>
 
