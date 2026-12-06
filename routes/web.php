@@ -56,6 +56,10 @@ Route::get('/blog', function() {
     return view('blog');
 })->name('blog');
 
+Route::get('/refund-policy', function() {
+    return view('policies.refund-policy');
+})->name('refund-policy');
+
 Route::get('/cookie-policy', function() {
     return view('policies.cookie-policy');
 })->name('cookie-policy');

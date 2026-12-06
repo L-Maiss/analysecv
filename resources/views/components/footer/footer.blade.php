@@ -170,6 +170,18 @@
 
                             </li>
 
+                            <li>
+
+                                <a
+                                    href="{{ route('refund-policy') }}"
+                                    class="hover:text-[#7C53EC] transition">
+
+                                    Refund Policy
+
+                                </a>
+
+                            </li>
+
                         </ul>
 
                     </div>
